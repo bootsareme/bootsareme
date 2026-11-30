@@ -1,18 +1,18 @@
-vim.opt.number = true             -- set number
-vim.opt.relativenumber = true     -- set relativenumber
-vim.opt.autoindent = true         -- set autoindent
-vim.opt.cindent = true            -- set cindent (smart indentation for C)
-vim.opt.tabstop = 8               -- set tabstop=8
-vim.opt.shiftwidth = 8            -- set shiftwidth=8
-vim.opt.softtabstop = 8           -- Keeps spacing consistent with 8-char tabs
-vim.opt.expandtab = false         -- set noexpandtab (Forces real \t characters)
-vim.opt.cursorline = true         -- Visually highlights the line you are editing
-vim.opt.scrolloff = 8             -- Keeps 8 lines of context visible above/below cursor
-vim.opt.wrap = false              -- no wrapping
-vim.opt.ignorecase = true         -- Case-insensitive search...
-vim.opt.smartcase = true          -- ...unless you explicitly type a capital letter
-vim.opt.hlsearch = false          -- Stops text from staying highlighted after search
-vim.opt.mouse = "a"               -- Enable the mouse fully inside tmux
+vim.opt.number = true  -- display absolute line numbers
+vim.opt.relativenumber = true  -- display relative line numbers to current line
+vim.opt.autoindent = true
+vim.opt.cindent = true  -- smart indentation for C
+vim.opt.tabstop = 4  -- tab = 4 spaces
+vim.opt.shiftwidth = 4  -- 4 spaces indent width
+vim.opt.softtabstop = 4  -- 4 spaces soft tab
+vim.opt.expandtab = true  -- converts tabs into spaces
+vim.opt.cursorline = true  -- Visually highlights the line you are editing
+vim.opt.scrolloff = 8  -- keeps 8 lines visible above/below cursor when scrolling
+vim.opt.wrap = false  -- no wrapping
+vim.opt.ignorecase = true  -- Case-insensitive search...
+vim.opt.smartcase = true  -- ...unless you explicitly type a capital letter
+vim.opt.hlsearch = false  -- Stops text from staying highlighted after search
+vim.opt.mouse = "a"  -- Enable the mouse fully inside tmux
 vim.opt.clipboard = "unnamedplus" -- Syncs Vim yank/paste with your system clipboard
 vim.opt.list = true
 vim.opt.listchars = { tab = "  ", trail = "·" } -- trailing whitespace detector
@@ -20,10 +20,34 @@ vim.opt.listchars = { tab = "  ", trail = "·" } -- trailing whitespace detector
 -- Right-click to copy visual selection to system clipboard
 vim.keymap.set("v", "<RightMouse>", '"+y', { silent = true }) 
 
+-- Enable Treesitter highlighting automatically for any supported language (c, cpp, h, cuda, python, lua, etc.)
 vim.api.nvim_create_autocmd("FileType", {
-  pattern = "c",
+  pattern = "*",
   callback = function(args)
-    vim.treesitter.start(args.buf, "c")
+    pcall(vim.treesitter.start, args.buf)
+  end,
+})
+
+-- Enforce strict Linux kernel styling (8-wide tabs, no spaces) when inside source tree
+vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
+  pattern = { "*.c", "*.h", "Kconfig*", "Makefile" },
+  callback = function(args)
+    local is_kernel = vim.fs.root(args.buf, function(name, path)
+      if name == "Kbuild" then
+        return true
+      end
+      if name == "MAINTAINERS" and vim.fn.filereadable(path .. "/Kconfig") == 1 then
+        return true
+      end
+      return false
+    end) ~= nil
+
+    if is_kernel then
+      vim.bo[args.buf].tabstop = 8
+      vim.bo[args.buf].shiftwidth = 8
+      vim.bo[args.buf].softtabstop = 8
+      vim.bo[args.buf].expandtab = false
+    end
   end,
 })
 
@@ -76,17 +100,6 @@ vim.api.nvim_create_autocmd("ColorScheme", {
       undercurl = true,
       sp = "#f1fa8c", -- Yellow squiggle
     })
-  end,
-})
-
-vim.api.nvim_create_autocmd("FileType", {
-  pattern = "cuda",
-  callback = function(args)
-    pcall(vim.treesitter.start, args.buf, "cuda")
-    vim.bo[args.buf].tabstop = 4
-    vim.bo[args.buf].shiftwidth = 4
-    vim.bo[args.buf].softtabstop = 4
-    vim.bo[args.buf].expandtab = true
   end,
 })
 
