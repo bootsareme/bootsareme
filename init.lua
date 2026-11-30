@@ -53,7 +53,7 @@ vim.api.nvim_create_autocmd("BufReadPost", {
 
 vim.lsp.config('clangd', {
   cmd = { 'clangd', '--background-index', '--header-insertion=never' },
-  filetypes = { 'c', 'cpp', 'objc', 'objcpp' },
+  filetypes = { 'c', 'cpp', 'cuda' },
   root_markers = { 'compile_commands.json', '.clangd', '.git' },
 })
 vim.lsp.enable('clangd')
@@ -76,6 +76,17 @@ vim.api.nvim_create_autocmd("ColorScheme", {
       undercurl = true,
       sp = "#f1fa8c", -- Yellow squiggle
     })
+  end,
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "cuda",
+  callback = function(args)
+    pcall(vim.treesitter.start, args.buf, "cuda")
+    vim.bo[args.buf].tabstop = 4
+    vim.bo[args.buf].shiftwidth = 4
+    vim.bo[args.buf].softtabstop = 4
+    vim.bo[args.buf].expandtab = true
   end,
 })
 
