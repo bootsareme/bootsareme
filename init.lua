@@ -16,7 +16,7 @@ vim.opt.mouse = "a"  -- Enable the mouse fully inside tmux
 vim.opt.clipboard = "unnamedplus" -- Syncs Vim yank/paste with your system clipboard
 
 -- Right-click to copy visual selection to system clipboard
-vim.keymap.set("v", "<RightMouse>", '"+y', { silent = true }) 
+vim.keymap.set("v", "<RightMouse>", '"+y', { silent = true })
 
 -- Enable Treesitter highlighting automatically for any supported language (c, cpp, h, cuda, python, lua, etc.)
 vim.api.nvim_create_autocmd("FileType", {
@@ -79,6 +79,33 @@ vim.lsp.config('clangd', {
   root_markers = { 'compile_commands.json', '.clangd', '.git' },
 })
 vim.lsp.enable('clangd')
+
+vim.api.nvim_create_autocmd('LspAttach', {
+  callback = function(ev)
+    local client = vim.lsp.get_client_by_id(ev.data.client_id)
+    if not client or not client:supports_method('textDocument/completion') then
+      return
+    end
+
+    -- Handles ., ->, :: automatically
+    vim.lsp.completion.enable(true, ev.data.client_id, ev.buf, {
+      autotrigger = true,
+    })
+
+    -- Also open the dropdown when typing regular identifier characters (a-z, A-Z, _)
+    vim.api.nvim_create_autocmd('TextChangedI', {
+      buffer = ev.buf,
+      callback = function()
+        local line = vim.api.nvim_get_current_line()
+        local col = vim.api.nvim_win_get_cursor(0)[2]
+        local char_before = line:sub(col, col)
+        if char_before:match('[%w_]') then
+          vim.lsp.completion.get()
+        end
+      end,
+    })
+  end,
+})
 
 vim.diagnostic.config({
   underline = true,
