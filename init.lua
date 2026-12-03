@@ -77,6 +77,9 @@ vim.lsp.config('clangd', {
   cmd = { 'clangd', '--background-index', '--header-insertion=never' },
   filetypes = { 'c', 'cpp', 'cuda' },
   root_markers = { 'compile_commands.json', '.clangd', '.git' },
+  flags = {
+    debounce_text_changes = 1200, -- Wait 1.2s afte edits before re-checking errors
+  },
 })
 
 vim.lsp.enable('clangd')
