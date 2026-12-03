@@ -78,7 +78,9 @@ vim.lsp.config('clangd', {
   filetypes = { 'c', 'cpp', 'cuda' },
   root_markers = { 'compile_commands.json', '.clangd', '.git' },
 })
+
 vim.lsp.enable('clangd')
+vim.o.completeopt = 'menuone,noselect,popup' -- autocomplete: show even 1 match, don't auto-insert, show type/doc popup
 
 vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(ev)
