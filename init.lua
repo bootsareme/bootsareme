@@ -89,25 +89,52 @@ vim.api.nvim_create_autocmd('LspAttach', {
       return
     end
 
-    -- Handles ., ->, :: automatically
     vim.lsp.completion.enable(true, ev.data.client_id, ev.buf, {
       autotrigger = true,
     })
 
-    -- Also open the dropdown when typing regular identifier characters (a-z, A-Z, _)
-    vim.api.nvim_create_autocmd('TextChangedI', {
-      buffer = ev.buf,
-      callback = function()
-        local line = vim.api.nvim_get_current_line()
-        local col = vim.api.nvim_win_get_cursor(0)[2]
-        local char_before = line:sub(col, col)
-        if char_before:match('[%w_]') then
-          vim.lsp.completion.get()
-        end
-      end,
-    })
+    if not vim.b[ev.buf].lsp_completion_setup then
+      vim.b[ev.buf].lsp_completion_setup = true
+      local prev_col = 0
+
+      vim.api.nvim_create_autocmd('InsertEnter', {
+        buffer = ev.buf,
+        callback = function()
+          prev_col = vim.api.nvim_win_get_cursor(0)[2]
+        end,
+      })
+
+      vim.api.nvim_create_autocmd('TextChangedI', {
+        buffer = ev.buf,
+        callback = function()
+          local line = vim.api.nvim_get_current_line()
+          local col = vim.api.nvim_win_get_cursor(0)[2]
+
+          if col > prev_col then
+            local char_before = line:sub(col, col)
+            if char_before:match('[%w_]') then
+              vim.lsp.completion.get()
+            end
+          end
+
+          prev_col = col
+        end,
+      })
+    end
   end,
 })
+
+-- <Tab> accepts the suggestion if menu is open, otherwise inserts a real <Tab>
+vim.keymap.set('i', '<Tab>', function()
+  if vim.fn.pumvisible() == 1 then
+    -- If nothing is highlighted yet (because of noselect), select the first item and accept it
+    if vim.fn.complete_info({ 'selected' }).selected == -1 then
+      return '<C-n><C-y>'
+    end
+    return '<C-y>'
+  end
+  return '<Tab>'
+end, { expr = true })
 
 vim.diagnostic.config({
   underline = true,
