@@ -14,7 +14,6 @@ vim.opt.smartcase = true  -- ...unless you explicitly type a capital letter
 vim.opt.hlsearch = false  -- Stops text from staying highlighted after search
 vim.opt.mouse = "a"  -- Enable the mouse fully inside tmux
 vim.opt.clipboard = "unnamedplus" -- Syncs Vim yank/paste with your system clipboard
-vim.opt.list = true
 
 -- Right-click to copy visual selection to system clipboard
 vim.keymap.set("v", "<RightMouse>", '"+y', { silent = true }) 
